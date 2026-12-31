@@ -30,6 +30,9 @@ label.chk { display: flex; align-items: center; gap: 4px; font-size: 15px; font-
 .key.highlight { background: #fde047; border: 3px solid #ea580c; font-size: 19px; font-weight: 900; color: #9a3412; transform: scale(1.06); }
 .hidden { display: none !important; }
 </style>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<meta name="theme-color" content="#f59e0b" />
 </head>
 <body>
 <div class="app">
@@ -158,6 +161,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key.length === 1) { e.preventDefault(); handleChar(e.key); }
 });
 resetPool(); nextWord();
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js'); }
 </script>
 </body>
 </html>
