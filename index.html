@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Букварь-Печаталка</title>
+<style>
+* { box-sizing: border-box; user-select: none; }
+body { margin: 0; padding: 14px; background: #fff9e6; font-family: 'Segoe UI', Arial, sans-serif; display: flex; justify-content: center; }
+.app { width: 100%; max-width: 1040px; display: flex; flex-direction: column; gap: 12px; }
+.top-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+button { cursor: pointer; border-radius: 10px; font-weight: bold; }
+.lvl-btn { background: #fff; border: 2px solid #f59e0b; padding: 6px 10px; font-size: 14px; color: #1e293b; }
+.lvl-btn.active { background: #f59e0b; color: #fff; }
+.speak-btn { background: #38bdf8; border: none; color: #fff; padding: 7px 14px; font-size: 15px; }
+.free-btn { background: #e2e8f0; border: none; color: #1e293b; padding: 7px 14px; font-size: 15px; }
+.free-btn.active { background: #a855f7; color: #fff; }
+label.chk { display: flex; align-items: center; gap: 4px; font-size: 15px; font-weight: bold; color: #334155; cursor: pointer; }
+.stars { margin-left: auto; background: #fef08a; border: 2px solid #eab308; border-radius: 12px; padding: 6px 14px; font-size: 18px; font-weight: bold; color: #854d0e; }
+.card-target { background: #fff; border: 3px solid #38bdf8; border-radius: 18px; padding: 14px 20px; display: flex; align-items: center; min-height: 125px; }
+.emoji { width: 110px; text-align: center; font-size: 70px; }
+.target-word { flex: 1; text-align: center; font-size: clamp(32px, 6vw, 64px); font-weight: 800; letter-spacing: 6px; color: #1e293b; }
+.card-input { background: #f0fdf4; border: 3px solid #22c55e; border-radius: 18px; padding: 12px 20px; display: flex; flex-direction: column; align-items: center; min-height: 125px; gap: 6px; }
+.input-word { font-size: clamp(32px, 6vw, 64px); font-weight: 800; letter-spacing: 6px; color: #15803d; min-height: 72px; }
+.hint { font-size: 17px; font-weight: bold; color: #0369a1; text-align: center; }
+.keyboard { background: #e0f2fe; border: 2px solid #7dd3fc; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.kb-row { display: flex; justify-content: center; gap: 5px; }
+.key { background: #fff; border: 2px solid #94a3b8; border-radius: 8px; min-width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: bold; color: #1e293b; cursor: pointer; }
+.key.space { width: 260px; }
+.key.highlight { background: #fde047; border: 3px solid #ea580c; font-size: 19px; font-weight: 900; color: #9a3412; transform: scale(1.06); }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top-bar" id="topBar">
+    <button class="speak-btn" id="btnSpeak">🔊 Послушать слово</button>
+    <label class="chk"><input type="checkbox" id="chkVoice" checked /> Озвучивать слова</label>
+    <label class="chk"><input type="checkbox" id="chkKb" checked /> Подсказка клавиш</label>
+    <button class="free-btn" id="btnFree">📝 Свободный Word</button>
+    <div class="stars" id="lblStars">⭐ Звёзд: 0</div>
+  </div>
+  <div class="card-target"><div class="emoji" id="lblEmoji">👩</div><div class="target-word" id="lblTarget">МАМА</div></div>
+  <div class="card-input"><div class="input-word" id="lblInput">_</div><div class="hint" id="lblHint">Нажимай подсвеченные буквы на клавиатуре!</div></div>
+  <div class="keyboard" id="kbFrame"></div>
+</div>
+<script>
+const LEVELS = {
+  "1. Слова (3-4)": [["МАМА","👩"],["ПАПА","👨"],["ДОМ","🏠"],["КОТ","🐱"],["СОК","🧃"],["МЯЧ","⚽"],["ЖУК","🐞"],["ЛЕС","🌲"],["СЫР","🧀"],["ШАР","🎈"],["РЫБА","🐟"],["ЛУНА","🌙"],["КАША","🥣"],["РОЗА","🌹"],["ЛИСА","🦊"],["СЛОН","🐘"],["УТКА","🦆"],["ЗИМА","❄️"],["СНЕГ","⛄"],["МОРЕ","🌊"]],
+  "2. Слова (5-6)": [["ШКОЛА","🏫"],["КНИГА","📖"],["ЯБЛОКО","🍎"],["СОЛНЦЕ","☀️"],["РАДУГА","🌈"],["МАШИНА","🚗"],["РАКЕТА","🚀"],["СОБАКА","🐶"],["МОЛОКО","🥛"],["ДЕРЕВО","🌳"],["ЗВЕЗДА","⭐"],["ЦВЕТОК","🌻"],["БАНАН","🍌"],["АРБУЗ","🍉"],["ПОЕЗД","🚂"],["САМОЛЕТ","✈️"]],
+  "3. Цифры": [["1","1️⃣"],["2","2️⃣"],["3","3️⃣"],["5","5️⃣"],["7","7️⃣"],["10","🔟"],["12","🕛"],["15","🎯"],["20","🎈"],["25","⭐"],["33","🐢"],["45","🚀"],["50","🏆"],["77","🍀"],["99","👑"]],
+  "4. Фразы": [["МАМА МЫЛА РАМУ","🪟"],["У КОТА УСЫ","🐱"],["НА НЕБЕ ЛУНА","🌙"],["ДЕДУШКА И ВНУК","👴"],["ПАПА КУПИЛ МЯЧ","⚽"],["ЛЕТИТ РАКЕТА","🚀"],["СВЕТИТ СОЛНЦЕ","☀️"],["ДОМА ВКУСНЫЙ СУП","🍲"]]
+};
+const KB_ROWS = [
+  ["1","2","3","4","5","6","7","8","9","0"],
+  ["Й","Ц","У","К","Е","Н","Г","Ш","Щ","З","Х","Ъ"],
+  ["Ф","Ы","В","А","П","Р","О","Л","Д","Ж","Э"],
+  ["Я","Ч","С","М","И","Т","Ь","Б","Ю"],
+  ["ПРОБЕЛ"]
+];
+let stars = 0, curLevel = Object.keys(LEVELS)[0], wordPool = [], curWord = "", curEmoji = "🌟", typedIdx = 0, freeMode = false, freeText = "";
+const keyButtons = {};
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playNotes(notes) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  let t = audioCtx.currentTime;
+  notes.forEach(([f, d, v]) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v * 0.35, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + d); t += d;
+  });
+}
+const sndOk = () => playNotes([[780, 0.06, 0.4]]), sndErr = () => playNotes([[310, 0.11, 0.4], [260, 0.12, 0.35]]), sndWin = () => playNotes([[523.25, 0.11, 0.7], [659.25, 0.11, 0.7], [783.99, 0.13, 0.75], [1046.5, 0.32, 0.85]]);
+function speakRu(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.toLowerCase()); u.lang = 'ru-RU'; u.rate = 0.88;
+  window.speechSynthesis.speak(u);
+}
+const topBar = document.getElementById('topBar'), btnSpeak = document.getElementById('btnSpeak'), lvlButtons = [];
+Object.keys(LEVELS).forEach((lvlName, idx) => {
+  const btn = document.createElement('button');
+  btn.className = 'lvl-btn' + (idx === 0 ? ' active' : ''); btn.textContent = lvlName;
+  btn.onclick = () => {
+    curLevel = lvlName; freeMode = false; document.getElementById('btnFree').classList.remove('active');
+    lvlButtons.forEach(b => b.classList.remove('active')); btn.classList.add('active'); resetPool(); nextWord();
+  };
+  topBar.insertBefore(btn, btnSpeak); lvlButtons.push(btn);
+});
+const kbFrame = document.getElementById('kbFrame');
+KB_ROWS.forEach(row => {
+  const rDiv = document.createElement('div'); rDiv.className = 'kb-row';
+  row.forEach(k => {
+    const keyDiv = document.createElement('div'); keyDiv.className = 'key' + (k === 'ПРОБЕЛ' ? ' space' : ''); keyDiv.textContent = k;
+    const charVal = k === 'ПРОБЕЛ' ? ' ' : k; keyDiv.onclick = () => handleChar(charVal);
+    rDiv.appendChild(keyDiv); keyButtons[charVal] = keyDiv;
+  });
+  kbFrame.appendChild(rDiv);
+});
+document.getElementById('btnSpeak').onclick = () => speakRu(curWord);
+document.getElementById('chkKb').onchange = (e) => kbFrame.classList.toggle('hidden', !e.target.checked);
+document.getElementById('btnFree').onclick = (e) => {
+  freeMode = !freeMode; e.target.classList.toggle('active', freeMode);
+  if (freeMode) {
+    freeText = ""; document.getElementById('lblEmoji').textContent = "🎨";
+    document.getElementById('lblTarget').innerHTML = "<span style='color:#7e22ce;font-size:36px;'>Печатай любые буквы и цифры!</span>";
+    document.getElementById('lblInput').textContent = "_"; document.getElementById('lblHint').textContent = "Режим свободного Word (Backspace — стереть)";
+    highlightKey(null);
+  } else nextWord();
+};
+function resetPool() { wordPool = [...LEVELS[curLevel]].sort(() => Math.random() - 0.5); }
+function highlightKey(ch) { Object.entries(keyButtons).forEach(([k, el]) => el.classList.toggle('highlight', ch !== null && k === ch)); }
+function renderState() {
+  let html = "";
+  for (let i = 0; i < curWord.length; i++) {
+    const disp = curWord[i] === " " ? "␣" : curWord[i];
+    if (i < typedIdx) html += `<span style="color:#16a34a;">${disp}</span>`;
+    else if (i === typedIdx) html += `<span style="background:#fef08a;color:#ea580c;border-bottom:5px solid #ea580c;padding:0 4px;border-radius:8px;">${disp}</span>`;
+    else html += `<span style="color:#1e293b;">${disp}</span>`;
+  }
+  document.getElementById('lblTarget').innerHTML = html;
+  document.getElementById('lblInput').innerHTML = curWord.slice(0, typedIdx) + (typedIdx < curWord.length ? "<span style='color:#f59e0b;'>_</span>" : " 🎉");
+  highlightKey(typedIdx < curWord.length ? curWord[typedIdx] : null);
+}
+function nextWord() {
+  if (wordPool.length === 0) resetPool();
+  [curWord, curEmoji] = wordPool.pop(); typedIdx = 0;
+  document.getElementById('lblEmoji').textContent = curEmoji;
+  const hint = document.getElementById('lblHint'); hint.textContent = "Найди и нажми золотую букву на клавиатуре!"; hint.style.color = "#0369a1";
+  renderState();
+  if (document.getElementById('chkVoice').checked) setTimeout(() => speakRu(curWord), 150);
+}
+function handleChar(rawChar, isBackspace = false) {
+  if (freeMode) {
+    if (isBackspace) { freeText = freeText.slice(0, -1); document.getElementById('lblInput').textContent = (freeText.slice(-18) || "") + "_"; return; }
+    const ch = rawChar.toUpperCase().replace("Ё", "Е");
+    if (/^[А-ЯA-Z0-9 .,!?-]$/.test(ch)) { freeText += ch; sndOk(); document.getElementById('lblInput').textContent = freeText.slice(-18) + "_"; }
+    return;
+  }
+  if (typedIdx >= curWord.length || isBackspace || !rawChar) return;
+  const ch = rawChar.toUpperCase().replace("Ё", "Е"), expected = curWord[typedIdx].replace("Ё", "Е"), hint = document.getElementById('lblHint');
+  if (ch === expected) {
+    typedIdx++;
+    if (typedIdx >= curWord.length) {
+      renderState(); stars++; document.getElementById('lblStars').textContent = `⭐ Звёзд: ${stars}`;
+      hint.textContent = "МОЛОДЕЦ! Отлично получилось! 🌟"; hint.style.color = "#16a34a"; sndWin(); setTimeout(nextWord, 1450);
+    } else { sndOk(); renderState(); }
+  } else {
+    sndErr();
+    hint.textContent = (ch >= "A" && ch <= "Z") ? "Переключи клавиатуру на РУССКИЙ язык (Alt + Shift)!" : `Попробуй ещё раз — нужна буква ${expected === " " ? "ПРОБЕЛ" : "«" + expected + "»"}`;
+    hint.style.color = "#dc2626";
+  }
+}
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === 'Backspace') { e.preventDefault(); handleChar('', true); }
+  else if (e.key.length === 1) { e.preventDefault(); handleChar(e.key); }
+});
+resetPool(); nextWord();
+</script>
+</body>
+</html>
